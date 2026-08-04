@@ -1,0 +1,21 @@
+# Python environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Test and coverage output
+.coverage
+coverage.xml
+htmlcov/
+
+# Local configuration
+.env
+agent.md
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/

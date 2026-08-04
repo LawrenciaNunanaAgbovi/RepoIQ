@@ -1,0 +1,56 @@
+[project]
+name = "repoiq-workspace"
+version = "0.1.0"
+description = "Developer tooling and workspace configuration for RepoIQ."
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.0.0,<3.0.0",
+    "mypy>=1.13.0,<2.0.0",
+    "pytest>=8.3.3,<9.0.0",
+    "ruff>=0.7.3,<1.0.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["apps/api"]
+
+[tool.pytest.ini_options]
+addopts = [
+    "--strict-config",
+    "--strict-markers",
+    "-ra",
+]
+testpaths = ["apps/api/tests"]
+xfail_strict = true
+
+[tool.ruff]
+line-length = 100
+src = ["apps/api/src", "apps/api/tests"]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "RUF", "SIM", "UP"]
+
+[tool.ruff.format]
+docstring-code-format = true
+quote-style = "double"
+
+[tool.mypy]
+files = ["apps/api/src", "apps/api/tests"]
+mypy_path = ["apps/api/src"]
+plugins = ["pydantic.mypy"]
+pretty = true
+python_version = "3.12"
+show_error_codes = true
+strict = true
+warn_unreachable = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
