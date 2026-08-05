@@ -10,6 +10,13 @@ and a React web application.
 - Node.js 22.22.2 or newer in the Node 22 release line
 - Corepack
 
+## Run the complete local stack with Docker
+
+The Docker Compose environment runs the API, web application, PostgreSQL, and Redis with health
+checks and source hot reload. Copy `.env.example` to the ignored `.env`, set a local
+`POSTGRES_PASSWORD`, and follow the [local Docker environment guide](infra/local/README.md) for
+start, stop, reset, and inspection commands.
+
 ## Install the API
 
 From the repository root:

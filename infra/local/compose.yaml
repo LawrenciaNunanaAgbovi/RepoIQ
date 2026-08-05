@@ -1,0 +1,105 @@
+name: ${COMPOSE_PROJECT_NAME:-repoiq}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    env_file:
+      - ${REPOIQ_ENV_FILE:-../../.env}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-repoiq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the local .env file}
+      POSTGRES_USER: ${POSTGRES_USER:-repoiq}
+    ports:
+      - "127.0.0.1:${REPOIQ_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    stop_grace_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REPOIQ_REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+      target: development
+    environment:
+      REPOIQ_APP_NAME: ${REPOIQ_APP_NAME:-RepoIQ API}
+      REPOIQ_ENVIRONMENT: ${REPOIQ_ENVIRONMENT:-local}
+      WATCHFILES_FORCE_POLLING: "true"
+    init: true
+    ports:
+      - "127.0.0.1:${REPOIQ_API_PORT:-8000}:8000"
+    volumes:
+      - type: bind
+        source: ../../apps/api/src
+        target: /workspace/apps/api/src
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+      target: development
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    init: true
+    ports:
+      - "127.0.0.1:${REPOIQ_WEB_PORT:-5173}:5173"
+    volumes:
+      - type: bind
+        source: ../../apps/web/src
+        target: /workspace/apps/web/src
+      - type: bind
+        source: ../../apps/web/index.html
+        target: /workspace/apps/web/index.html
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5173').then((response) => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  postgres_data:
